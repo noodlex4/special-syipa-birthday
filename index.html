@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Favorite Person Birthday</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --pink-primary: #ff85a2;
+            --glass: rgba(255, 255, 255, 0.25);
+            --glass-border: rgba(255, 255, 255, 0.5);
+        }
+
+        body, html {
+            margin: 0; padding: 0; min-height: 100vh; width: 100%;
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(45deg, #fce4ec, #e3f2fd, #fff176);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40' style='font-size:24px'><text y='50%'>💐</text></svg>"), auto;
+        }
+
+        @keyframes gradientBG { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .app-container { min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 15px; box-sizing: border-box; position: relative; z-index: 2; transition: transform 0.1s ease-out; }
+
+        .menu-card {
+            background: var(--glass); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border); border-radius: 35px; padding: 20px;
+            width: 100%; max-width: 380px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            display: none; z-index: 10; box-sizing: border-box; position: relative;
+            transition: transform 0.15s ease-out; 
+        }
+
+        .card-active { display: block; animation: slideIn 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) forwards; }
+        .card-leave { display: block; animation: slideOut 0.4s cubic-bezier(0.25, 0.8, 0.25, 1) forwards; }
+        @keyframes slideIn { from { opacity: 0; left: 80px; } to { opacity: 1; left: 0; } }
+        @keyframes slideOut { from { opacity: 1; left: 0; } to { opacity: 0; left: -80px; } }
+
+        .title { font-family: 'Dancing Script', cursive; font-size: 2.2rem; color: #ff4d6d; margin-bottom: 10px; }
+
+        .profile-img {
+            width: 110px; height: 110px; border-radius: 50%; 
+            border: 5px solid white; object-fit: cover; 
+            margin-bottom: 10px; box-shadow: 0 8px 20px rgba(255, 133, 162, 0.3);
+        }
+
+        .btn-action {
+            background: #fff; color: #ff4d6d; border: none; padding: 12px;
+            border-radius: 50px; font-weight: bold; cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05); transition: 0.3s; width: 100%; margin-top: 10px;
+        }
+        .btn-action:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(255, 77, 109, 0.3); }
+        .btn-action:active { transform: translateY(1px) scale(0.97); }
+
+        input[type="text"]:focus, textarea:focus { border-color: #ff4d6d !important; box-shadow: 0 0 15px rgba(255, 77, 109, 0.3); outline: none; transform: scale(1.02); transition: all 0.3s ease; }
+
+        .chat-ui { background: rgba(255,255,255,0.7); border-radius: 20px; padding: 15px; margin-top: 15px; height: 250px; display: flex; flex-direction: column; border: 1px solid var(--glass-border); box-shadow: inset 0 5px 15px rgba(0,0,0,0.05); }
+        .chat-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 5px; scroll-behavior: smooth; }
+        .chat-row { display: flex; flex-direction: column; width: 100%; animation: popIn 0.3s ease-out forwards; opacity: 0; transform: scale(0.9); }
+        .row-in { align-items: flex-start; transform-origin: bottom left; }
+        .row-out { align-items: flex-end; transform-origin: bottom right; }
+        .chat-msg { padding: 10px 15px; border-radius: 20px; max-width: 85%; font-size: 0.9rem; text-align: left; line-height: 1.3; box-shadow: 0 2px 5px rgba(0,0,0,0.05); word-wrap: break-word; position: relative; }
+        .row-in .chat-msg { background: white; color: #333; border-bottom-left-radius: 5px; }
+        .row-out .chat-msg { background: #0078fe; color: white; border-bottom-right-radius: 5px; }
+        .msg-time { font-size: 0.65rem; display: block; text-align: right; margin-top: 4px; opacity: 0.6; }
+        .row-out .msg-time { color: #eee; }
+        .typing-indicator { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,0.9); padding: 10px 15px; border-radius: 20px; border-bottom-left-radius: 5px; align-self: flex-start; width: max-content; display: none; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .typing-indicator span { width: 6px; height: 6px; background: #ff85a2; border-radius: 50%; animation: typing 1.4s infinite ease-in-out both; }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+
+        .sparkle { position: fixed; pointer-events: none; width: 10px; height: 10px; background: gold; border-radius: 50%; z-index: 999; animation: sparkleAnim 0.8s linear forwards; }
+        @keyframes sparkleAnim { 0% { transform: scale(1) translateY(0); opacity: 1; } 100% { transform: scale(0) translateY(-50px); opacity: 0; } }
+        .milestone-popup { position: fixed; top: 15%; left: 50%; transform: translateX(-50%); background: white; color: #ff4d6d; padding: 10px 20px; border-radius: 20px; font-weight: bold; box-shadow: 0 5px 15px rgba(0,0,0,0.1); z-index: 100; animation: milestoneAnim 2s forwards; }
+        @keyframes milestoneAnim { 0% { opacity: 0; transform: translate(-50%, 20px); } 20% { opacity: 1; transform: translate(-50%, 0); } 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -20px); } }
+        .chat-bubble { position: fixed; background: white; padding: 8px 15px; border-radius: 15px; font-size: 0.8rem; color: #555; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 5; animation: bubbleFade 4s forwards; max-width: 150px; }
+        @keyframes bubbleFade { 0% { opacity: 0; transform: scale(0.8); } 10% { opacity: 1; transform: scale(1); } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
+
+        .gift-tracker { background: rgba(255,255,255,0.4); border-radius: 20px; padding: 12px; margin-top: 15px; border: 1px dashed #ff85a2; }
+        .tracker-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .tracker-label { font-size: 0.8rem; font-weight: bold; color: #ff4d6d; }
+        .tracker-percent { font-size: 0.8rem; font-weight: bold; color: #ff4d6d; }
+        .progress-bar { background: rgba(255,255,255,0.6); height: 10px; border-radius: 10px; overflow: hidden; position: relative; }
+        .progress-fill { background: linear-gradient(90deg, #ff85a2, #ff4d6d); width: 0%; height: 100%; border-radius: 10px; transition: width 2s ease-in-out; }
+        .tracker-status { font-size: 0.7rem; color: #888; margin-top: 4px; font-style: italic; }
+
+        .floating-heart { position: fixed; font-size: 20px; pointer-events: none; z-index: 1; opacity: 0.6; animation: floatUp linear infinite; transition: transform 0.1s ease-out; }
+        @keyframes floatUp { 0% { transform: translateY(110vh) rotate(0deg); opacity: 0; } 10% { opacity: 0.6; } 90% { opacity: 0.6; } 100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; } }
+
+        .timer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 15px 0; }
+        .timer-box { background: white; padding: 8px 5px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .timer-num { display: block; font-size: 1.3rem; font-weight: bold; color: #ff4d6d; }
+        .timer-label { font-size: 0.65rem; color: #888; text-transform: uppercase; }
+
+        .quiz-option { background: rgba(255,255,255,0.5); border: 1px solid #ff85a2; padding: 10px; border-radius: 15px; margin: 5px 0; cursor: pointer; transition: 0.3s; }
+        .quiz-option:hover { background: #ff85a2; color: white; }
+        
+        .memorable-date { font-size: 0.8rem; color: #ff4d6d; background: white; padding: 6px 12px; border-radius: 20px; margin-top: 15px; display: inline-block; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+
+        .glass-terminal { background: rgba(255,255,255,0.4); border: 1px solid rgba(255,133,162,0.6); border-radius: 15px; padding: 15px; text-align: left; font-family: monospace; color: #d81b60; min-height: 120px; font-size: 0.85rem; margin-bottom: 15px; box-shadow: inset 0 0 10px rgba(255,133,162,0.1); font-weight: bold; line-height: 1.5; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        .cursor-blink { animation: blink 1s step-end infinite; }
+        
+        .calc-screen { background: rgba(255,255,255,0.8); border: 2px solid #ff85a2; border-radius: 10px; padding: 15px; text-align: right; font-size: 1.5rem; font-family: monospace; color: #d81b60; font-weight: bold; min-height: 30px; margin-bottom: 15px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.05); overflow: hidden; }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .calc-btn { background: rgba(255,255,255,0.5); border: 1px solid #ff85a2; padding: 15px 0; border-radius: 10px; font-size: 1.2rem; font-weight: bold; color: #ff4d6d; cursor: pointer; transition: 0.2s; }
+        .calc-btn:active { background: #ff85a2; color: white; }
+
+        .fingerprint-container { position: relative; width: 110px; height: 110px; margin: 0 auto 20px auto; border-radius: 50%; background: rgba(255,255,255,0.4); border: 2px solid #ff85a2; display: flex; justify-content: center; align-items: center; overflow: hidden; cursor: pointer; user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        .fingerprint-icon { z-index: 2; transition: transform 0.2s ease; pointer-events: none; display: flex; justify-content: center; align-items: center; width: 65px; height: 65px; }
+        .fingerprint-icon img { width: 100%; height: 100%; object-fit: contain; opacity: 0.8; }
+        .scan-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 77, 109, 0.5); z-index: 1; transition: height 0.1s linear; }
+        .fp-scanning .fingerprint-icon { transform: scale(0.9); }
+
+        .vinyl-widget { position: fixed; top: 20px; right: 20px; width: 55px; height: 55px; z-index: 1000; cursor: pointer; transition: transform 0.2s; }
+        .vinyl-widget:hover { transform: scale(1.1); }
+        .vinyl-disc { width: 100%; height: 100%; background: #111; border-radius: 50%; background-image: linear-gradient(45deg, transparent 45%, rgba(255,255,255,0.2) 48%, rgba(255,255,255,0.2) 52%, transparent 55%), repeating-radial-gradient(#111, #111 2px, #222 3px, #222 4px); border: 2px solid #333; box-shadow: 0 4px 10px rgba(0,0,0,0.3); display: flex; justify-content: center; align-items: center; position: relative; overflow: hidden; }
+        .vinyl-disc::before { content: ""; width: 20px; height: 20px; background: linear-gradient(90deg, #ff85a2 50%, #fff 50%); border-radius: 50%; border: 2px solid #111; z-index: 2; position: absolute; }
+        .vinyl-disc::after { content: ""; width: 4px; height: 4px; background: #111; border-radius: 50%; z-index: 3; position: absolute; }
+        .vinyl-spinning { animation: spinVinyl 2s linear infinite; }
+        @keyframes spinVinyl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .tonearm { position: absolute; top: -5px; right: -5px; width: 30px; height: 30px; transition: 0.5s ease; transform-origin: 22px 5px; transform: rotate(-30deg); z-index: 5; pointer-events: none; }
+        .tonearm-active { transform: rotate(15deg); }
+        .music-hint { position: fixed; top: 35px; right: 85px; background: rgba(255,255,255,0.9); color: #ff85a2; padding: 5px 12px; border-radius: 15px; font-size: 0.75rem; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 999; pointer-events: none; animation: fadeHint 5s forwards; white-space: nowrap; }
+        @keyframes fadeHint { 0% { opacity: 0; transform: translateX(10px); } 10% { opacity: 1; transform: translateX(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); visibility: hidden; } }
+
+        #starCanvas {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1;
+            pointer-events: none; opacity: 0; transition: opacity 0.5s ease-in-out;
+            background: #080808; touch-action: none;
+        }
+        .btn-transparent-next {
+            display: none; position: fixed; bottom: 30px; right: 30px; 
+            font-size: 2.8rem; background: transparent; border: none; 
+            z-index: 9999; cursor: pointer; transition: 0.3s; 
+            outline: none; -webkit-tap-highlight-color: transparent;
+            color: #ff85a2; text-shadow: 0 0 15px rgba(255,133,162,0.9);
+        }
+
+        .boarding-pass { background: white; border-radius: 20px; padding: 20px; color: #444; text-align: left; border-left: 10px dashed #ff85a2; box-shadow: 0 10px 20px rgba(0,0,0,0.05); margin-top: 15px; }
+        
+        /* =========================================
+           STYLES SCRATCH CARD (KARTU GOSOK)
+           Rasio diubah jadi 4:5
+        ========================================= */
+        .scratch-container {
+            position: relative; width: 100%;
+            aspect-ratio: 4 / 5; /* Set rasio 4:5 */
+            margin: 20px auto; border-radius: 15px; overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1); border: 3px solid #ff85a2;
+            background: #fff;
+        }
+        .scratch-reveal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            box-sizing: border-box; text-align: center;
+        }
+        #scratchCanvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 2; cursor: crosshair; touch-action: none;
+            transition: opacity 0.5s ease;
+        }
+
+        .scanner-box { position: relative; width: 100%; height: 120px; background: rgba(0,0,0,0.05); border-radius: 15px; overflow: hidden; border: 2px solid #ff85a2; display: flex; align-items: center; justify-content: center; font-family: monospace; box-shadow: inset 0 0 20px rgba(255,133,162,0.15); margin-top: 15px; }
+        .scanner-line { position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: #ff4d6d; box-shadow: 0 0 15px 5px rgba(255,77,109,0.4); animation: scanAnim 1.5s infinite linear; display: none; z-index: 5; }
+        @keyframes scanAnim { 0% { top: -5px; } 50% { top: 100%; } 100% { top: -5px; } }
+        .mbti-logs { font-size: 0.75rem; color: #d81b60; margin-top: 10px; height: 50px; text-align: left; background: rgba(255,255,255,0.7); padding: 10px; border-radius: 10px; font-family: monospace; overflow: hidden; border: 1px dashed #ffb3c6; line-height: 1.4; }
+        .percent-display { font-size: 2.5rem; font-weight: bold; color: #ff85a2; text-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 2;}
+        .scanner-bg { position: absolute; font-size: 4rem; opacity: 0.1; }
+
+        .slot-container { display: flex; align-items: center; justify-content: center; margin-top: 15px; }
+        .slot-machine { background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px); border: 2px solid rgba(255,255,255,0.5); border-radius: 20px; padding: 12px; box-shadow: 0 15px 30px rgba(0,0,0,0.1); position: relative; z-index: 2; width: 100%; box-sizing: border-box; }
+        .slot-screen { background: #fff; width: 100%; height: 50px; border-radius: 10px; border: 2px solid #ff85a2; overflow: hidden; position: relative; }
+        .slot-screen::before, .slot-screen::after { content: ''; position: absolute; left: 0; width: 100%; height: 10px; z-index: 5; pointer-events: none; }
+        .slot-screen::before { top: 0; background: linear-gradient(to bottom, rgba(255,133,162,0.2), transparent); }
+        .slot-screen::after { bottom: 0; background: linear-gradient(to top, rgba(255,133,162,0.2), transparent); }
+        .slot-reel { display: flex; flex-direction: column; width: 100%; }
+        .slot-item { height: 50px; display: flex; justify-content: center; align-items: center; font-weight: bold; color: #ff4d6d; font-size: 0.8rem; text-align: center; padding: 0 5px; box-sizing: border-box; line-height: 1.2; }
+        .lever-base { width: 25px; height: 40px; background: rgba(255, 255, 255, 0.2); backdrop-filter: blur(5px); border-radius: 0 15px 15px 0; border: 2px solid rgba(255,255,255,0.4); border-left: none; position: relative; z-index: 1; flex-shrink: 0;}
+        .lever-stick { width: 6px; height: 40px; background: linear-gradient(to right, #ddd, #fff, #ddd); position: absolute; bottom: 20px; left: 8px; transform-origin: bottom center; transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); }
+        .lever-knob { width: 24px; height: 24px; background: radial-gradient(circle at 6px 6px, #ff85a2, #ff4d6d); border-radius: 50%; position: absolute; top: -10px; left: -9px; box-shadow: 0 5px 10px rgba(255, 77, 109, 0.3); cursor: pointer; }
+        .lever-pulled .lever-stick { transform: rotate(50deg) scaleY(0.6); }
+
+        .receipt-container { background: #fff; color: #222; font-family: 'Courier New', Courier, monospace; padding: 15px; position: relative; margin: 15px auto 20px auto; width: 100%; box-shadow: 2px 10px 20px rgba(0,0,0,0.1), inset 0 0 20px rgba(0,0,0,0.02); transform: rotate(-1deg); z-index: 5; box-sizing: border-box; }
+        .receipt-container::before { content: ''; position: absolute; top: -8px; left: 0; right: 0; height: 8px; background: linear-gradient(135deg, #fff 25%, transparent 25%), linear-gradient(-135deg, #fff 25%, transparent 25%); background-size: 16px 16px; background-position: 0 0; }
+        .receipt-container::after { content: ''; position: absolute; bottom: -8px; left: 0; right: 0; height: 8px; background: linear-gradient(45deg, #fff 25%, transparent 25%), linear-gradient(-45deg, #fff 25%, transparent 25%); background-size: 16px 16px; background-position: 0 100%; }
+        .r-header { text-align: center; margin-bottom: 10px; }
+        .r-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 3px; letter-spacing: -1px; }
+        .r-subtitle { font-size: 0.7rem; color: #555; }
+        .r-divider { border-top: 1px dashed #666; margin: 8px 0; }
+        .r-info { font-size: 0.7rem; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .r-info div { display: flex; flex-direction: column; }
+        .r-info div:last-child { text-align: right; }
+        .r-item { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 2px; text-align: left;}
+        .r-sub { display: flex; justify-content: space-between; font-size: 0.75rem; margin-top: 2px; }
+        .r-discount { color: #d81b60; font-style: italic; }
+        .r-total { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: bold; margin-top: 5px; }
+        .r-divider { border-top: 1px dashed #666; margin: 8px 0; }
+        .r-footer { text-align: center; font-size: 0.7rem; margin-top: 10px; }
+        .barcode { height: 25px; width: 100%; margin-top: 10px; background: repeating-linear-gradient(90deg, #222 0, #222 2px, transparent 2px, transparent 4px, #222 4px, #222 5px, transparent 5px, transparent 8px, #222 8px, #222 11px, transparent 11px, transparent 13px, #222 13px, #222 14px, transparent 14px, transparent 16px ); opacity: 0.8; }
+
+        .star-container { display: flex; justify-content: center; gap: 8px; font-size: 2.2rem; color: #ddd; margin: 10px 0; cursor: pointer; }
+        .star { transition: 0.2s; user-select: none; }
+        .star.gold { color: #ffeb3b; text-shadow: 0 0 10px rgba(255, 235, 59, 0.5); }
+        #review-msg { color: #ff4d6d; font-weight: bold; font-size: 0.8rem; min-height: 1.2rem; margin-bottom: 5px;}
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } }
+        .shake-anim { animation: shake 0.4s; }
+
+        /* =========================================
+           STYLES VIRTUAL PET CONTAINERS (HAMSTERS)
+        ========================================= */
+        .virtual-pet-container {
+            position: fixed; bottom: 20px; z-index: 9999;
+            display: flex; flex-direction: column; align-items: center;
+            touch-action: none; will-change: left, bottom;
+        }
+        
+        #petContainer { left: 50px; } /* Hamster 1 di kiri */
+        #petContainer2 { left: calc(100% - 150px); } /* Hamster 2 di kanan */
+
+        .pet-sprite {
+            width: 75px; height: 75px; 
+            cursor: grab; user-select: none;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            image-rendering: pixelated; 
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.15));
+            transition: transform 0.1s ease;
+        }
+        .pet-sprite:active { cursor: grabbing; }
+
+        /* --- HAMSTER 1 (KIRI) ASSETS --- */
+        #petContainer .state-idle { background-image: url('h1_diam.png'); }
+        #petContainer .state-walk { background-image: url('h1_lari.png'); }
+        #petContainer .state-hang { background-image: url('h1_angkat.png'); }
+
+        /* --- HAMSTER 2 (KANAN) ASSETS --- */
+        #petContainer2 .state-idle { background-image: url('h2_diam.png'); }
+        #petContainer2 .state-walk { background-image: url('h2_lari.png'); }
+        #petContainer2 .state-hang { background-image: url('h2_angkat.png'); }
+
+
+        /* --- ANIMASI CSS HAMSTER --- */
+        .anim-idle { animation: petBreathe 0.8s infinite ease-in-out; }
+        @keyframes petBreathe {
+            0%, 100% { transform: scaleY(1) scaleX(var(--dir, 1)); }
+            50% { transform: scaleY(0.93) translateY(3px) scaleX(var(--dir, 1)); }
+        }
+
+        .anim-walk { animation: petWalk 0.15s infinite alternate ease-in-out; }
+        @keyframes petWalk {
+            0% { transform: rotate(-8deg) scaleX(var(--dir, 1)); }
+            100% { transform: rotate(8deg) scaleX(var(--dir, 1)) translateY(-4px); }
+        }
+
+        .anim-hang { animation: petHang 0.2s infinite alternate ease-in-out; }
+        @keyframes petHang {
+            0% { transform: scaleY(1.05) scaleX(0.95) rotate(-12deg); }
+            100% { transform: scaleY(1.05) scaleX(0.95) rotate(12deg); }
+        }
+
+        .pet-bubble-txt {
+            background: white; color: #1b5e20; padding: 6px 12px;
+            border-radius: 12px; font-size: 0.8rem; font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); border: 2px solid #a5d6a7;
+            margin-bottom: 8px; white-space: nowrap;
+            opacity: 0; transform: scale(0); transform-origin: bottom center;
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none; position: absolute; bottom: 80px;
+        }
+        .pet-bubble-txt.show { opacity: 1; transform: scale(1); }
+        .pet-bubble-txt::after {
+            content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
+            border-width: 6px 6px 0; border-style: solid;
+            border-color: #a5d6a7 transparent transparent transparent;
+        }
+
+    </style>
+</head>
+<body id="mainBody">
+
+    <audio id="bgMusic" loop crossorigin="anonymous"><source src="lagu.mp3" type="audio/mpeg"></audio>
+
+    <div id="heart-container"></div>
+    <div id="milestone-container"></div>
+    <div id="bubble-container"></div>
+
+    <div class="music-hint" id="musicHint">Pencet buat putar musik </div>
+    <div class="vinyl-widget" id="vinylWidget" onclick="toggleMusic()">
+        <div id="vinylDisc" class="vinyl-disc"></div>
+        <div id="tonearm" class="tonearm">
+            <svg viewBox="0 0 100 100"><path d="M60,10 L70,10 L70,80 L60,85 L55,75 L60,70 L60,10" fill="#666"/></svg>
+        </div>
+    </div>
+
+    <div class="virtual-pet-container" id="petContainer">
+        <div id="petBubbleTxt" class="pet-bubble-txt">Cit cit!</div>
+        <div id="petSprite" class="pet-sprite anim-idle state-idle"></div>
+    </div>
+
+    <div class="virtual-pet-container" id="petContainer2">
+        <div id="petBubbleTxt2" class="pet-bubble-txt">Cit cit!</div>
+        <div id="petSprite2" class="pet-sprite anim-idle state-idle"></div>
+    </div>
+
+    <canvas id="starCanvas"></canvas>
+    <button id="btn-after-stars" class="btn-transparent-next" onclick="changeMenu('chat')">➔</button>
+
+    <div class="app-container" id="appContainer">
+
+        <div id="step1" class="menu-card card-active">
+            <img src="my MBG gwe.jpg" alt="Our Moment" class="profile-img">
+            <p id="greetingText" style="font-weight: bold; color: #888; margin-bottom: 5px;">Halo!</p>
+            <h1 class="title"> Happy Birthday </h1>
+            <p>My Favorite Person</p>
+            <button class="btn-action" onclick="startExperience()"> Klik Untuk Mulai </button>
+        </div>
+
+        <div id="step2" class="menu-card">
+            <div style="font-size: 70px; cursor: pointer;" onclick="blowCandle()"> 🎂<span id="flame">🔥</span> </div>
+            <p id="cake-text">Klik kue untuk tiup lilin!</p>
+            <button id="btn-to-3" class="btn-action" style="display:none;" onclick="changeMenu('quiz')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="stepquiz" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">kuis dikit!</h2>
+            <p id="quiz-question">Negara apa yang lu pengen banget pergi kesana?</p>
+            <div id="quiz-options">
+                <div class="quiz-option" onclick="checkQuiz('salah')">Korea Selatan</div>
+                <div class="quiz-option" onclick="checkQuiz('benar')">Jepang</div>
+                <div class="quiz-option" onclick="checkQuiz('salah')">China</div>
+            </div>
+        </div>
+
+        <div id="stepboarding" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">hopefully one day</h2>
+            <div class="boarding-pass">
+                <div style="font-weight: bold; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 10px; display: flex; justify-content: space-between;">
+                    <span>BOARDING PASS</span><span style="color: #ff85a2;">JAPAN AIRLINES</span>
+                </div>
+                <p style="margin: 0; font-size: 0.7rem; color: #888;">PASSENGER NAME</p>
+                <p style="margin: 0; font-weight: bold; font-size: 1.1rem;">surti plenger</p>
+                <div style="display: flex; justify-content: space-between; margin-top: 15px;">
+                    <div><p style="margin: 0; font-size: 0.7rem; color: #888;">FROM</p><p style="margin: 0; font-weight: bold; font-size: 1.2rem;">IDN</p></div>
+                    <div style="text-align: center; font-size: 1.5rem;">✈️</div>
+                    <div style="text-align: right;"><p style="margin: 0; font-size: 0.7rem; color: #888;">TO</p><p style="margin: 0; font-weight: bold; font-size: 1.2rem;">JPN</p></div>
+                </div>
+                <p style="margin: 15px 0 0 0; font-size: 0.75rem; color: #888; text-align: center; font-style: italic;">DATE: ONE DAY / SUATU HARI NANTI</p>
+            </div>
+            <button class="btn-action" style="margin-top: 20px;" onclick="changeMenu(65)"> Lanjut ➔ </button>
+        </div>
+
+        <div id="step65" class="menu-card">
+            <h2 class="title" style="font-size: 1.8rem; font-family: monospace; color: #ff4d6d; text-transform: uppercase; letter-spacing: 2px;">apa hayo?</h2>
+            <div style="background: rgba(255,255,255,0.6); border: 1px dashed #ff85a2; border-radius: 15px; padding: 15px; text-align: left; font-family: monospace; color: #d81b60; font-size: 0.85rem; margin-bottom: 15px; font-weight: bold; line-height: 1.6; box-shadow: inset 0 0 10px rgba(255,133,162,0.1);"><br>
+                > root@favorite_person:~# execute secret_letter.sh<br>
+                <span style="color: #c2185b;">> STATUS: AUTHENTICATION REQUIRED</span><br>
+                > masukin password dulu...<span class="cursor-blink">_</span>
+            </div>
+            <input type="text" id="pass" placeholder="[ Ketik password ]" style="padding:12px; border-radius:15px; border:2px solid #ff85a2; text-align:center; width:85%; outline:none; margin-bottom: 15px; font-family: monospace; font-size: 1rem; box-sizing: border-box; background: rgba(255,255,255,0.8); color: #333; font-weight: bold;">
+            <button class="btn-action" style="font-family: monospace; font-size: 1.1rem; letter-spacing: 1px;" onclick="unlock()"> [ENTER] </button>
+        </div>
+
+        <div id="stepterm" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">System Message</h2>
+            <div class="glass-terminal">
+                <span id="term-content"></span><span class="cursor-blink">_</span>
+            </div>
+            <button id="btn-after-term" class="btn-action" style="display:none;" onclick="changeMenu('fingerprint')"> lanjut ➔ </button>
+        </div>
+
+        <div id="stepfingerprint" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">Security Check</h2>
+            <div style="background: rgba(255,255,255,0.6); border: 1px dashed #ff85a2; border-radius: 15px; padding: 15px; text-align: left; font-family: monospace; color: #d81b60; font-size: 0.85rem; margin-bottom: 20px; font-weight: bold; line-height: 1.6; box-shadow: inset 0 0 10px rgba(255,133,162,0.1);">
+                <span id="scan-status">> Butuh Sidik Jari...</span><span class="cursor-blink">_</span>
+            </div>
+            
+            <div id="fp-container" class="fingerprint-container">
+                <div class="scan-progress" id="scan-progress"></div>
+                <div class="fingerprint-icon">
+                    <img src="fingerprint.png" alt="Sidik Jari">
+                </div>
+            </div>
+            
+            <p style="font-size: 0.8rem; color: #888; font-weight: bold;">tempel sidik jari lu selama 3 detik</p>
+            <button id="btn-after-scan" class="btn-action" style="display:none; margin-top:15px; background:#ffeb3b; color:#333;" onclick="changeMenu('69')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="step69" class="menu-card">
+            <h2 class="title">Surat Plenger</h2>
+            <div onclick="openLetter()" id="letter-trigger" style="cursor:pointer; margin: 20px 0;">
+                <div style="font-size: 60px;">✉️</div>
+                <p>Klik suratnya! ga dibaca gwe bacok lu!</p>
+            </div>
+            <div id="letter-content" style="display:none; padding:15px; background:white; border-radius:20px; font-style:italic; margin-bottom:15px; text-align: left;">
+                <p id="letter-text"></p>
+            </div>
+            <button class="btn-action" id="btn-after-letter" style="display:none;" onclick="changeMenu('8')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="step8" class="menu-card">
+            <h2 class="title">Buat Harapan</h2>
+            <p style="font-size: 0.8rem; color: #888;">tulis harapan lu, nanti masuk ke kapsul harapan!</p>
+            
+            <textarea id="userWish" placeholder="Aku berharap..." style="width:90%; height:80px; border-radius:15px; padding:15px; font-family:inherit; outline:none; border:1px solid #ff85a2; text-align: center; margin: 0 auto 15px auto; display: block; box-sizing: border-box; resize: none;"></textarea>
+            
+            <button class="btn-action" onclick="sendWish()"> tambah harapan  </button>
+            <button class="btn-action" style="background: #ffeb3b; color: #333;" onclick="checkLanjutWish()"> Lanjut ➔ </button>
+        </div>
+
+        <div id="step10" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">Kapsul Harapan </h2>
+            <p id="capsule-status" style="font-size: 0.85rem; color: #888; margin-bottom: 15px;"></p>
+            <div id="wish-list-container" style="text-align: left; max-height: 250px; overflow-y: auto; margin-bottom: 20px; padding: 5px;"></div>
+            <button id="btn-after-capsule" class="btn-action" style="background: #ffeb3b; color: #333; display:none;" onclick="changeMenu('polaroid')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="steppolaroid" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">Voba Gosok</h2>
+            <p style="font-size: 0.8rem; color: #888; margin-bottom: 5px;">damn so cute!</p>
+            
+            <div class="scratch-container">
+                <div class="scratch-reveal">
+                    <img src="Hamster Holic.jpg" alt="Kejutan" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <canvas id="scratchCanvas"></canvas>
+            </div>
+            
+            <button id="btn-after-scratch" class="btn-action" style="margin-top: 25px; display: none; background: #ffeb3b; color: #333;" onclick="changeMenu('calc')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="stepcalc" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">Kalkulator Plenger</h2>
+            <p style="font-size: 0.8rem; color: #888; margin-bottom: 10px;">canda doang syiipp hehe</p>
+            <div id="calc-screen" class="calc-screen">0</div>
+            <div class="calc-grid">
+                <button class="calc-btn" onclick="pressCalc('7')">7</button>
+                <button class="calc-btn" onclick="pressCalc('8')">8</button>
+                <button class="calc-btn" onclick="pressCalc('9')">9</button>
+                <button class="calc-btn" onclick="pressCalc('/')">÷</button>
+                
+                <button class="calc-btn" onclick="pressCalc('4')">4</button>
+                <button class="calc-btn" onclick="pressCalc('5')">5</button>
+                <button class="calc-btn" onclick="pressCalc('6')">6</button>
+                <button class="calc-btn" onclick="pressCalc('*')">×</button>
+                
+                <button class="calc-btn" onclick="pressCalc('1')">1</button>
+                <button class="calc-btn" onclick="pressCalc('2')">2</button>
+                <button class="calc-btn" onclick="pressCalc('3')">3</button>
+                <button class="calc-btn" onclick="pressCalc('-')">-</button>
+                
+                <button class="calc-btn" onclick="pressCalc('C')">C</button>
+                <button class="calc-btn" onclick="pressCalc('0')">0</button>
+                <button class="calc-btn" style="background:#ff85a2; color:white;" onclick="pressCalc('=')">=</button>
+                <button class="calc-btn" onclick="pressCalc('+')">+</button>
+            </div>
+            <button id="btn-after-calc" class="btn-action" style="display:none; margin-top:15px; background:#ffeb3b; color:#333;" onclick="changeMenu('while')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="stepwhile" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem; font-family: monospace; letter-spacing: 1px;">while_true.py</h2>
+            <p style="font-size: 0.8rem; color: #888; margin-bottom: 10px;">jujur aja ah! btw canda syiipp hehe</p>
+            
+            <div id="while-terminal" class="glass-terminal" style="height: 150px; overflow-y: auto; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; font-size: 0.8rem; scroll-behavior: smooth; padding: 20px; box-sizing: border-box;">
+                <span>> executing while_true.py...</span>
+                <span style="margin-top: 5px;">> Kangen gwe nggak? (Y/N)</span>
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 15px; align-items: stretch; height: 50px;">
+                <input type="text" id="whileInput" placeholder="Y / N" style="flex: 1; min-width: 0; margin: 0; padding: 0 15px; border-radius: 15px; border: 2px solid #ff85a2; outline: none; text-align: center; font-family: monospace; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; background: rgba(255,255,255,0.8); color: #d81b60; box-sizing: border-box;">
+                <button class="btn-action" style="margin: 0; flex-shrink: 0; white-space: nowrap; height: 100%; width: auto; padding: 0 20px; font-family: monospace; font-size: 1rem; letter-spacing: 1px; box-sizing: border-box;" onclick="checkWhile()"> [ENTER] </button>
+            </div>
+            
+            <button id="btn-after-while" class="btn-action" style="display:none; margin-top:15px; background:#ffeb3b; color:#333;" onclick="changeMenu('mbti')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="stepmbti" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">Chemistry Scanner</h2>
+            <p style="font-size: 0.8rem; color: #888; margin-bottom: 15px;">tebak berapa persen</p>
+            
+            <div class="scanner-box">
+                <div class="scanner-bg">🧬</div>
+                <div id="mbti-percent" class="percent-display">0%</div>
+                <div id="scanner-line" class="scanner-line"></div>
+            </div>
+            
+            <div id="mbti-data" class="mbti-logs">> System ready...<br>> Menunggu inisiasi scan...</div>
+            <div id="mbti-result" style="display: none; margin-top: 15px; background: rgba(255,255,255,0.8); padding: 10px; border-radius: 10px; border: 2px solid #ff4d6d;"></div>
+
+            <button id="mbti-btn" class="btn-action" style="margin-top: 15px;" onclick="startMbtiScan()"> [MULAI SCAN] </button>
+            <button id="btn-after-mbti" class="btn-action" style="display:none; margin-top:15px; background:#ffeb3b; color:#333;" onclick="changeMenu('stars')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="stepstars" class="menu-card" style="display:none; background: transparent; border: none; box-shadow: none; backdrop-filter: none; pointer-events: none;"></div>
+
+        <div id="stepchat" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem; margin-bottom: 5px;">Chat Memory Plenger</h2>
+            <p style="font-size: 0.75rem; color: #888; margin:0; margin-bottom: 10px;">07 september 2025...</p>
+            <div class="chat-ui">
+                <div class="chat-body" id="chatBody">
+                    <div id="msgContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
+                    <div id="typingIndicator" class="typing-indicator"><span></span><span></span><span></span></div>
+                </div>
+            </div>
+            <button id="btn-after-chat" class="btn-action" style="display:none; margin-top:15px; background:#ffeb3b; color:#333;" onclick="changeMenu('ama')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="stepama" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">Tanya Gwe Apapun</h2>
+            <p style="font-size: 0.8rem; color: #888; margin-bottom: 10px;">Tanya apa aja, nanti gwe jawab! Gausah gengsi ah</p>
+            
+            <textarea id="amaText" placeholder="Ketik pertanyaanmu..." style="width:90%; height:80px; border-radius:15px; padding:15px; border:1px solid #ff85a2; outline:none; font-family: inherit; text-align: center; margin: 0 auto 15px auto; display: block; box-sizing: border-box; resize: none;"></textarea>
+            
+            <button class="btn-action" id="amaBtn" onclick="sendAMA()"> Kirim Sekarang </button>
+            <button class="btn-action" style="background:#eee; color:#666; font-size: 0.8rem;" onclick="checkLanjutAMA()"> Lanjut ➔ </button>
+        </div>
+
+        <div id="stepreview" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;">Cek Tagihan </h2>
+            
+            <div class="receipt-container">
+                <div class="r-header">
+                    <div class="r-title">PT. Yapping Holic</div>
+                    <div class="r-subtitle">Jl. Kenangan No. 17, INA</div>
+                    <div class="r-subtitle">NPWP: 01.234.567.8-910.000</div>
+                </div>
+                <div class="r-divider"></div>
+                <div class="r-info">
+                    <div><span>TGL : 17/05/2026</span><span>JAM : 00:00 WIB</span></div>
+                    <div><span>KSR : noodle</span><span>TRX : #001705</span></div>
+                </div>
+                <div class="r-divider"></div>
+                <div class="r-item"><span>1x Dengerin Yapping</span><span>5.000.000</span></div>
+                <div class="r-item"><span>1x Sabar Ekstra</span><span>7.000.000</span></div>
+                <div class="r-item"><span>1x Nemenin Gabut</span><span>980.000</span></div>
+                <div class="r-divider"></div>
+                <div class="r-sub"><span>SUBTOTAL</span><span>12.980.000</</span></div>
+                <div class="r-sub r-discount"><span>DISKON TEMEN (100%)</span><span>-12.980.000</span></div>
+                <div class="r-sub"><span>PPN 11%</span><span>0</span></div>
+                <div class="r-divider"></div>
+                <div class="r-total"><span>TOTAL</span><span>0</span></div>
+                <div class="r-divider"></div>
+                <div class="r-footer">
+                    <div>LUNAS - BAYAR PAKE SENYUM AJA </div>
+                    <div>BARANG YANG SUDAH DIBELI</div>
+                    <div>TIDAK DAPAT DIKEMBALIKAN</div>
+                </div>
+                <div class="barcode"></div>
+            </div>
+
+            <p style="font-size: 0.85rem; font-weight: bold; color: #555; margin-top: 15px; margin-bottom: 5px;">Beri Rating Performance Gwe:</p>
+            <div class="star-container" id="stars">
+                <div class="star" onclick="rate(1)">★</div>
+                <div class="star" onclick="rate(2)">★</div>
+                <div class="star" onclick="rate(3)">★</div>
+                <div class="star" onclick="rate(4)">★</div>
+                <div class="star" onclick="rate(5)">★</div>
+            </div>
+            <div id="review-msg"></div>
+
+            <button id="btn-after-review" class="btn-action" style="display:none; background:#ffeb3b; color:#333; margin-top:5px;" onclick="changeMenu('9')"> Lanjut ➔ </button>
+        </div>
+
+        <div id="step9" class="menu-card">
+            <h2 class="title" style="font-size: 1.5rem;" id="endTitle">Sampai Jumpa Lagi di</h2>
+            
+            <div class="timer-grid">
+                <div class="timer-box"><span class="timer-num" id="days">0</span><span class="timer-label">Hari</span></div>
+                <div class="timer-box"><span class="timer-num" id="hours">0</span><span class="timer-label">Jam</span></div>
+                <div class="timer-box"><span class="timer-num" id="minutes">0</span><span class="timer-label">Menit</span></div>
+                <div class="timer-box"><span class="timer-num" id="seconds">0</span><span class="timer-label">Detik</span></div>
+            </div>
+            
+            <div class="slot-container">
+                <div class="slot-machine">
+                    <div class="slot-screen">
+                        <div class="slot-reel" id="reel">
+                            <div class="slot-item">Tarik tuas pink! </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="lever-base" id="lever" onclick="pullLever()">
+                    <div class="lever-stick"><div class="lever-knob"></div></div>
+                </div>
+            </div>
+
+            <div id="memorableDateBox" class="memorable-date">
+                Ga kerasa udah <b id="daysCount">0</b> hari aja ya kita temenan..., and im so lucky to be friends with you!!
+            </div>
+
+            <div class="gift-tracker" id="giftTrackerBox">
+                <div class="tracker-header">
+                    <span class="tracker-label">🎁 Gift Progress</span>
+                    <span class="tracker-percent" id="giftPercent">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="giftBar"></div>
+                </div>
+                <p class="tracker-status" id="giftStatus">Wait the moment...</p>
+            </div>
+
+            <p style="margin-top: 15px; font-size: 0.8rem; color: #888;">(17 Mei)</p>
+        </div>
+    </div>
+
+    <script>
+        // Hamster 1
+        const containerPet = document.getElementById('petContainer');
+        const sprite = document.getElementById('petSprite');
+        const bubblePet = document.getElementById('petBubbleTxt');
+        
+        let posXPet = window.innerWidth / 4; 
+        let posBtmPet = 20;
+        let isDraggingPet = false;
+        let isFallingPet = false;
+        let velocityYPet = 0;
+        
+        let walkReqPet, fallReqPet, aiTimerPet;
+        let targetXPet = posXPet;
+        let directionPet = 1; 
+        
+        const jokesPet = [
+            "Kuaci gwe mana woy?!", 
+            "Ceri di pala gwe awas jatoh!", 
+            "Mana si Cimi!", 
+            "Turunin! Gwe gigit jari lu!", 
+            "Gwe pipisin lu!", 
+            "Cit.. Lu bau ih."
+        ];
+
+        // Hamster 2
+        const containerPet2 = document.getElementById('petContainer2');
+        const sprite2 = document.getElementById('petSprite2');
+        const bubblePet2 = document.getElementById('petBubbleTxt2');
+        
+        let posXPet2 = window.innerWidth * 0.75; 
+        let posBtmPet2 = 20;
+        let isDraggingPet2 = false;
+        let isFallingPet2 = false;
+        let velocityYPet2 = 0;
+        
+        let walkReqPet2, fallReqPet2, aiTimerPet2;
+        let targetXPet2 = posXPet2;
+        let directionPet2 = 1; 
+        
+        const jokesPet2 = [
+            "Di mana kawan gwe yang satu lagi?!", 
+            "Gwe cuma mau kuaci!", 
+            "Lari mulu, cape tau!", 
+            "Turunin! Gwe gigit jari lu!", 
+            "Mana si Cio", 
+            "Cit.. Lu bau ih."
+        ];
+
+        function getClientX(e) { return e.touches ? e.touches[0].clientX : e.clientX; }
+        function getClientY(e) { return e.touches ? e.touches[0].clientY : e.clientY; }
+
+        // --- Hamster 1 functions ---
+        function updateUIPet() {
+            containerPet.style.left = posXPet + 'px';
+            containerPet.style.bottom = posBtmPet + 'px';
+            sprite.style.setProperty('--dir', directionPet);
+        }
+
+        function setAnimPet(animClass, stateClass) {
+            sprite.className = `pet-sprite ${animClass} ${stateClass}`;
+        }
+
+        function showBubblePet(text) {
+            bubblePet.innerText = text;
+            bubblePet.classList.add('show');
+            setTimeout(() => bubblePet.classList.remove('show'), 2000);
+        }
+
+        function startWalkPet() {
+            if (isDraggingPet || isFallingPet) return; 
+            let attempt = 0;
+            do {
+                targetXPet = Math.random() * (window.innerWidth - 70);
+                targetXPet = Math.max(10, targetXPet);
+                attempt++;
+            } while (Math.abs(targetXPet - posXPet) < 150 && attempt < 10);
+            
+            directionPet = (targetXPet > posXPet) ? 1 : -1; 
+            setAnimPet('anim-walk', 'state-walk');
+            let speed = Math.random() * 2 + 2.5; 
+            
+            function step() {
+                if (isDraggingPet || isFallingPet) return; 
+                if (Math.abs(targetXPet - posXPet) < speed) {
+                    posXPet = targetXPet;
+                    updateUIPet();
+                    idlePet(); 
+                } else {
+                    posXPet += (targetXPet > posXPet ? speed : -speed);
+                    updateUIPet();
+                    walkReqPet = requestAnimationFrame(step); 
+                }
+            }
+            walkReqPet = requestAnimationFrame(step);
+        }
+
+        function idlePet() {
+            if (isDraggingPet || isFallingPet) return;
+            directionPet = 1; 
+            setAnimPet('anim-idle', 'state-idle'); 
+            clearTimeout(aiTimerPet);
+            aiTimerPet = setTimeout(startWalkPet, Math.random() * 800 + 400); 
+        }
+
+        function fallPet() {
+            isFallingPet = true;
+            setAnimPet('anim-idle', 'state-idle'); 
+            velocityYPet = 0; 
+            function fallStep() {
+                velocityYPet += 0.9; 
+                posBtmPet -= velocityYPet;
+                if (posBtmPet <= 20) {
+                    posBtmPet = 20;
+                    isFallingPet = false;
+                    updateUIPet();
+                    if(window.confetti) confetti({ particleCount: 15, origin: { x: posXPet / window.innerWidth, y: 1 } });
+                    idlePet(); 
+                } else {
+                    updateUIPet();
+                    fallReqPet = requestAnimationFrame(fallStep);
+                }
+            }
+            fallReqPet = requestAnimationFrame(fallStep);
+        }
+
+        // --- Hamster 2 functions ---
+        function updateUIPet2() {
+            containerPet2.style.left = posXPet2 + 'px';
+            containerPet2.style.bottom = posBtmPet2 + 'px';
+            sprite2.style.setProperty('--dir', directionPet2);
+        }
+
+        function setAnimPet2(animClass, stateClass) {
+            sprite2.className = `pet-sprite ${animClass} ${stateClass}`;
+        }
+
+        function showBubblePet2(text) {
+            bubblePet2.innerText = text;
+            bubblePet2.classList.add('show');
+            setTimeout(() => bubblePet2.classList.remove('show'), 2000);
+        }
+
+        function startWalkPet2() {
+            if (isDraggingPet2 || isFallingPet2) return; 
+            let attempt = 0;
+            do {
+                targetXPet2 = Math.random() * (window.innerWidth - 70);
+                targetXPet2 = Math.max(10, targetXPet2);
+                attempt++;
+            } while (Math.abs(targetXPet2 - posXPet2) < 150 && attempt < 10);
+            
+            directionPet2 = (targetXPet2 > posXPet2) ? 1 : -1; 
+            setAnimPet2('anim-walk', 'state-walk');
+            let speed = Math.random() * 2 + 2.5; 
+            
+            function step() {
+                if (isDraggingPet2 || isFallingPet2) return; 
+                if (Math.abs(targetXPet2 - posXPet2) < speed) {
+                    posXPet2 = targetXPet2;
+                    updateUIPet2();
+                    idlePet2(); 
+                } else {
+                    posXPet2 += (targetXPet2 > posXPet2 ? speed : -speed);
+                    updateUIPet2();
+                    walkReqPet2 = requestAnimationFrame(step); 
+                }
+            }
+            walkReqPet2 = requestAnimationFrame(step);
+        }
+
+        function idlePet2() {
+            if (isDraggingPet2 || isFallingPet2) return;
+            directionPet2 = 1; 
+            setAnimPet2('anim-idle', 'state-idle'); 
+            clearTimeout(aiTimerPet2);
+            aiTimerPet2 = setTimeout(startWalkPet2, Math.random() * 800 + 400); 
+        }
+
+        function fallPet2() {
+            isFallingPet2 = true;
+            setAnimPet2('anim-idle', 'state-idle'); 
+            velocityYPet2 = 0; 
+            function fallStep() {
+                velocityYPet2 += 0.9; 
+                posBtmPet2 -= velocityYPet2;
+                if (posBtmPet2 <= 20) {
+                    posBtmPet2 = 20;
+                    isFallingPet2 = false;
+                    updateUIPet2();
+                    if(window.confetti) confetti({ particleCount: 15, origin: { x: posXPet2 / window.innerWidth, y: 1 } });
+                    idlePet2(); 
+                } else {
+                    updateUIPet2();
+                    fallReqPet2 = requestAnimationFrame(fallStep);
+                }
+            }
+            fallReqPet2 = requestAnimationFrame(fallStep);
+        }
+
+        // --- Drag handlers Hamster 1 ---
+        let startClientXPet, startClientYPet, startPosXPet, startPosBottomPet, isClickPet = true; 
+        function moveHandlerPet(me) {
+            if (!isDraggingPet) return;
+            let cx = getClientX(me); let cy = getClientY(me);
+            if (Math.abs(cx - startClientXPet) > 5 || Math.abs(cy - startClientYPet) > 5) isClickPet = false; 
+            let deltaX = cx - startClientXPet; let deltaY = startClientYPet - cy;
+            posXPet = startPosXPet + deltaX; posBtmPet = startPosBottomPet + deltaY;
+            posXPet = Math.max(0, Math.min(window.innerWidth - 75, posXPet));
+            posBtmPet = Math.max(20, posBtmPet); 
+            updateUIPet();
+        }
+
+        function endHandlerPet() {
+            isDraggingPet = false;
+            window.removeEventListener('mousemove', moveHandlerPet);
+            window.removeEventListener('mouseup', endHandlerPet);
+            window.removeEventListener('touchmove', moveHandlerPet);
+            window.removeEventListener('touchend', endHandlerPet);
+            if (isClickPet) {
+                showBubblePet(jokesPet[Math.floor(Math.random() * jokesPet.length)]);
+                sprite.style.transform = `scaleX(${directionPet}) rotate(360deg)`;
+                setTimeout(() => { updateUIPet(); idlePet(); }, 300);
+            } else {
+                bubblePet.classList.remove('show');
+                fallPet(); 
+            }
+        }
+
+        function onStartPet(e) {
+            isDraggingPet = true; isClickPet = true;
+            cancelAnimationFrame(walkReqPet); cancelAnimationFrame(fallReqPet); clearTimeout(aiTimerPet);
+            directionPet = 1; setAnimPet('anim-hang', 'state-hang');
+            startClientXPet = getClientX(e); startClientYPet = getClientY(e);
+            startPosXPet = posXPet; startPosBottomPet = posBtmPet;
+            showBubblePet("Aaah turunin gwe! ");
+            window.addEventListener('mousemove', moveHandlerPet);
+            window.addEventListener('mouseup', endHandlerPet);
+            window.addEventListener('touchmove', moveHandlerPet, {passive: false});
+            window.addEventListener('touchend', endHandlerPet);
+        }
+
+        // --- Drag handlers Hamster 2 ---
+        let startClientXPet2, startClientYPet2, startPosXPet2, startPosBottomPet2, isClickPet2 = true; 
+        function moveHandlerPet2(me) {
+            if (!isDraggingPet2) return;
+            let cx = getClientX(me); let cy = getClientY(me);
+            if (Math.abs(cx - startClientXPet2) > 5 || Math.abs(cy - startClientYPet2) > 5) isClickPet2 = false; 
+            let deltaX = cx - startClientXPet2; let deltaY = startClientYPet2 - cy;
+            posXPet2 = startPosXPet2 + deltaX; posBtmPet2 = startPosBottomPet2 + deltaY;
+            posXPet2 = Math.max(0, Math.min(window.innerWidth - 75, posXPet2));
+            posBtmPet2 = Math.max(20, posBtmPet2); 
+            updateUIPet2();
+        }
+
+        function endHandlerPet2() {
+            isDraggingPet2 = false;
+            window.removeEventListener('mousemove', moveHandlerPet2);
+            window.removeEventListener('mouseup', endHandlerPet2);
+            window.removeEventListener('touchmove', moveHandlerPet2);
+            window.removeEventListener('touchend', endHandlerPet2);
+            if (isClickPet2) {
+                showBubblePet2(jokesPet2[Math.floor(Math.random() * jokesPet2.length)]);
+                sprite2.style.transform = `scaleX(${directionPet2}) rotate(360deg)`;
+                setTimeout(() => { updateUIPet2(); idlePet2(); }, 300);
+            } else {
+                bubblePet2.classList.remove('show');
+                fallPet2(); 
+            }
+        }
+
+        function onStartPet2(e) {
+            isDraggingPet2 = true; isClickPet2 = true;
+            cancelAnimationFrame(walkReqPet2); cancelAnimationFrame(fallReqPet2); clearTimeout(aiTimerPet2);
+            directionPet2 = 1; setAnimPet2('anim-hang', 'state-hang');
+            startClientXPet2 = getClientX(e); startClientYPet2 = getClientY(e);
+            startPosXPet2 = posXPet2; startPosBottomPet2 = posBtmPet2;
+            showBubblePet2("Aaa turunin gwe! ");
+            window.addEventListener('mousemove', moveHandlerPet2);
+            window.addEventListener('mouseup', endHandlerPet2);
+            window.addEventListener('touchmove', moveHandlerPet2, {passive: false});
+            window.addEventListener('touchend', endHandlerPet2);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            sprite.addEventListener('mousedown', onStartPet);
+            sprite.addEventListener('touchstart', onStartPet, {passive: false});
+            updateUIPet(); idlePet(); 
+
+            sprite2.addEventListener('mousedown', onStartPet2);
+            sprite2.addEventListener('touchstart', onStartPet2, {passive: false});
+            updateUIPet2(); idlePet2(); 
+        });
+    </script>
+
+    <script>
+        function getSafeWishes() {
+            try {
+                let d = localStorage.getItem('myWishes');
+                if (!d) return [];
+                let p = JSON.parse(d);
+                if (!Array.isArray(p)) return [];
+                return p.map(item => {
+                    if (typeof item === 'string') return { text: item, achieved: false };
+                    if (typeof item === 'object' && item !== null) return { text: item.text || '', achieved: !!item.achieved };
+                    return { text: '', achieved: false };
+                }).filter(item => item.text.trim() !== '');
+            } catch (error) {
+                localStorage.setItem('myWishes', '[]'); 
+                return [];
+            }
+        }
+
+        let hasSubmittedWish = false;
+        let hasSubmittedAMA = false;
+        let currentStep = '1';
+        let countdownInterval;
+        window.isAnimatingCard = false; 
+
+        document.addEventListener('DOMContentLoaded', () => {
+            changeMenu('1');
+        });
+
+        function changeMenu(s) {
+            if (window.isAnimatingCard) return; 
+            
+            const currentCard = document.querySelector('.menu-card.card-active');
+            const targetCard = document.getElementById('step' + s);
+            if (!targetCard) return;
+
+            currentStep = String(s);
+            
+            const sc = document.getElementById('starCanvas');
+            const vw = document.getElementById('vinylWidget');
+            const mh = document.getElementById('musicHint');
+            const btnStars = document.getElementById('btn-after-stars');
+            
+            if(currentStep === 'stars') {
+                sc.style.opacity = '1'; sc.style.zIndex = '90'; sc.style.pointerEvents = 'auto'; 
+                if(vw) vw.style.display = 'none'; if(mh) mh.style.display = 'none';
+                btnStars.style.display = 'flex';
+            } else {
+                sc.style.opacity = '0'; sc.style.zIndex = '1'; sc.style.pointerEvents = 'none';
+                btnStars.style.display = 'none';
+                if(vw) vw.style.display = 'block';
+            }
+
+            if (currentCard && currentCard !== targetCard) {
+                window.isAnimatingCard = true;
+                currentCard.classList.remove('card-active');
+                currentCard.style.transform = ''; 
+                currentCard.classList.add('card-leave');
+                
+                setTimeout(() => {
+                    currentCard.classList.remove('card-leave');
+                    targetCard.style.transform = ''; 
+                    targetCard.classList.add('card-active');
+                    
+                    executeStepLogic(currentStep);
+                    setTimeout(() => { window.isAnimatingCard = false; }, 500); 
+                }, 400); 
+            } else {
+                targetCard.classList.add('card-active');
+                executeStepLogic(currentStep);
+            }
+        }
+
+        function executeStepLogic(step) {
+            if(step === 'term') runTerminal();
+            if(step === 'chat') runReplayChat(); 
+            if(step === '9') { startCountdown(); updateProgressBar(); }
+            if(step === '10') {
+                renderTimeCapsule();
+                const btn = document.getElementById('btn-after-capsule');
+                if(btn) btn.style.display = 'block';
+            }
+            if(step === 'polaroid') {
+                setTimeout(() => {
+                    initScratchCard();
+                }, 50); 
+            }
+        }
+
+        // ==========================================
+        // FUNGSI KARTU GOSOK (SCRATCH CARD)
+        // ==========================================
+        let isScratched = false;
+        function initScratchCard() {
+            if(isScratched) return;
+            const canvas = document.getElementById('scratchCanvas');
+            const ctx = canvas.getContext('2d');
+            let isDrawing = false;
+            
+            canvas.width = canvas.parentElement.offsetWidth;
+            canvas.height = canvas.parentElement.offsetHeight;
+
+            ctx.fillStyle = '#c0c0c0';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#666';
+            ctx.font = 'bold 22px Quicksand';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('GOSOK DI SINI', canvas.width/2, canvas.height/2);
+
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.lineWidth = 40; 
+
+            function getMousePos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            }
+
+            function scratchStart(e) {
+                isDrawing = true;
+                const pos = getMousePos(e);
+                ctx.globalCompositeOperation = 'destination-out'; 
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+                if(e.cancelable) e.preventDefault();
+            }
+
+            function scratchMove(e) {
+                if (!isDrawing) return;
+                const pos = getMousePos(e);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+                if(e.cancelable) e.preventDefault();
+                checkScratchPercent();
+            }
+
+            function scratchEnd() {
+                isDrawing = false;
+            }
+
+            function checkScratchPercent() {
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const pixels = imageData.data;
+                let transparentPixels = 0;
+                for (let i = 3; i < pixels.length; i += 4) {
+                    if (pixels[i] === 0) transparentPixels++;
+                }
+                const percent = (transparentPixels / (pixels.length / 4)) * 100;
+                
+                if (percent > 70 && !isScratched) { 
+                    isScratched = true;
+                    canvas.style.opacity = '0';
+                    setTimeout(() => {
+                        canvas.style.display = 'none';
+                        document.getElementById('btn-after-scratch').style.display = 'block';
+                        if(window.confetti) confetti({particleCount: 100, spread: 80, origin: {y: 0.6}});
+                    }, 500);
+                }
+            }
+
+            canvas.addEventListener('mousedown', scratchStart);
+            canvas.addEventListener('mousemove', scratchMove);
+            canvas.addEventListener('mouseup', scratchEnd);
+            canvas.addEventListener('mouseleave', scratchEnd);
+
+            canvas.addEventListener('touchstart', scratchStart, {passive: false});
+            canvas.addEventListener('touchmove', scratchMove, {passive: false});
+            canvas.addEventListener('touchend', scratchEnd);
+        }
+
+
+        const chatData = [
+            { type: 'in', text: 'P', time: '8:10 pm' },
+            { type: 'in', text: 'didikk', time: '8:10 pm' },
+            { type: 'in', text: 'dikdik', time: '8:10 pm' },
+            { type: 'out', text: '??', time: '8:10 pm' },
+            { type: 'in', text: 'ini gimana informatika', time: '8:10 pm' },
+            { type: 'in', text: 'ini syipa', time: '8:10 pm' },
+            { type: 'out', text: 'kirain teh udahh', time: '8:11 pm' },
+            { type: 'out', text: 'mana fotonyaa', time: '8:11 pm' }
+        ];
+
+        let chatStarted = false;
+        function runReplayChat() {
+            if(chatStarted) return;
+            chatStarted = true;
+            
+            const msgContainer = document.getElementById('msgContainer');
+            const typingInd = document.getElementById('typingIndicator');
+            const chatArea = document.getElementById('chatBody');
+            let i = 0;
+
+            function pushNextMessage() {
+                if (i >= chatData.length) {
+                    document.getElementById('btn-after-chat').style.display = 'block';
+                    return;
+                }
+
+                const msg = chatData[i];
+                if (msg.type === 'in') {
+                    typingInd.style.display = 'flex';
+                    chatArea.scrollTop = chatArea.scrollHeight;
+                    setTimeout(() => {
+                        typingInd.style.display = 'none';
+                        renderMsg(msg);
+                        i++; setTimeout(pushNextMessage, 1000); 
+                    }, 1200); 
+                } else {
+                    setTimeout(() => {
+                        renderMsg(msg);
+                        i++; setTimeout(pushNextMessage, 800);
+                    }, 600);
+                }
+            }
+
+            function renderMsg(data) {
+                const row = document.createElement('div');
+                row.className = `chat-row ${data.type === 'in' ? 'row-in' : 'row-out'}`;
+                row.innerHTML = `<div class="chat-msg">${data.text}<span class="msg-time">${data.time}</span></div>`;
+                msgContainer.appendChild(row);
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }
+            setTimeout(pushNextMessage, 1000);
+        }
+
+        function updateGreeting() {
+            const hr = new Date().getHours();
+            let g = (hr < 11) ? "Good Morning, My Favorite Person! ☀️" : (hr < 15) ? "Good Afternoon, My Favorite Person! ☁️" : (hr < 19) ? "Good Evening, My Favorite Person! 🌅" : "Good Night, My Favorite Person! 🌙";
+            document.getElementById('greetingText').innerText = g;
+        }
+        updateGreeting();
+
+        function calculateDaysKnown() {
+            const startDate = new Date("2025-07-20"), today = new Date();
+            const diffDays = Math.ceil(Math.abs(today - startDate) / (1000 * 60 * 60 * 24)); 
+            document.getElementById('daysCount').innerText = diffDays;
+        }
+        calculateDaysKnown();
+
+        document.addEventListener('mousemove', (e) => {
+            if(currentStep === 'stars') return;
+            const x = (window.innerWidth - e.pageX * 2) / 90, y = (window.innerHeight - e.pageY * 2) / 90;
+            const container = document.getElementById('appContainer');
+            if(container) container.style.transform = `translate(${x}px, ${y}px)`;
+
+            const activeCard = document.querySelector('.menu-card.card-active');
+            if(activeCard && !window.isAnimatingCard) {
+                const rotateY = ((window.innerWidth / 2) - e.pageX) / 30; 
+                const rotateX = ((window.innerHeight / 2) - e.pageY) / -30; 
+                activeCard.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            }
+        });
+
+        document.addEventListener('mouseleave', () => {
+            const activeCard = document.querySelector('.menu-card.card-active');
+            if(activeCard && !window.isAnimatingCard) {
+                activeCard.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg)`;
+            }
+        });
+
+        window.addEventListener('deviceorientation', (e) => {
+            if(currentStep === 'stars') return;
+            const activeCard = document.querySelector('.menu-card.card-active');
+            if(activeCard && !window.isAnimatingCard && e.beta !== null && e.gamma !== null) {
+                let rotateX = (e.beta - 45) / 2; 
+                let rotateY = e.gamma / 1.5;
+                rotateX = Math.max(-15, Math.min(15, rotateX));
+                rotateY = Math.max(-15, Math.min(15, rotateY));
+                activeCard.style.transform = `perspective(1000px) rotateX(${-rotateX}deg) rotateY(${rotateY}deg)`;
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if(currentStep === 'stars') return;
+            for(let i=0; i<5; i++) {
+                const s = document.createElement('div');
+                s.className = 'sparkle'; s.style.left = e.pageX + 'px'; s.style.top = e.pageY + 'px';
+                s.style.backgroundColor = ['gold', '#ff85a2', '#fff'][Math.floor(Math.random()*3)];
+                document.body.appendChild(s); setTimeout(() => s.remove(), 800);
+            }
+        });
+
+        function spawnChatBubble() {
+            const messages = ["lu lagi apa ya sekarang?", "Pasti lagi cantik banget sekarang", "kangen yapping", "Kangen banget gwe", "you are so perfect", "you're very beautiful", "you are so cute", "ciee yang ultah..."];
+            const b = document.createElement('div'); b.className = 'chat-bubble';
+            b.innerText = messages[Math.floor(Math.random() * messages.length)];
+            b.style.left = Math.random() * 60 + 10 + 'vw'; b.style.top = Math.random() * 60 + 20 + 'vh';
+            document.getElementById('bubble-container').appendChild(b); setTimeout(() => b.remove(), 4000);
+        }
+        setInterval(spawnChatBubble, 10000);
+
+        function showMilestone(text) {
+            const m = document.createElement('div'); m.className = 'milestone-popup'; m.innerText = text;
+            document.getElementById('milestone-container').appendChild(m); setTimeout(() => m.remove(), 2500);
+        }
+
+        function createHearts() {
+            setInterval(() => {
+                if(currentStep === 'stars') return;
+                const heart = document.createElement('div'); heart.className = 'floating-heart';
+                heart.innerText = ['💖', '🌸', '✨', '☁️'][Math.floor(Math.random()*4)];
+                heart.style.left = Math.random() * 100 + 'vw'; heart.style.animationDuration = (Math.random() * 5 + 5) + 's';
+                document.getElementById('heart-container').appendChild(heart); setTimeout(() => heart.remove(), 10000);
+            }, 800);
+        }
+        createHearts();
+
+        function startExperience() {
+            if(window.confetti) confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+            showMilestone("Semangat Hari Ini!"); changeMenu(2);
+        }
+
+        function runTerminal() {
+            const container = document.getElementById('term-content');
+            container.innerHTML = "";
+            const lines = [
+                "> loading_message.sh...<br>",
+                "> import heart_module<br>",
+                "> printing_message...<br>"
+            ];
+            let lineIndex = 0;
+            let termInterval = setInterval(() => {
+                if (lineIndex < lines.length) {
+                    container.innerHTML += lines[lineIndex];
+                    lineIndex++;
+                } else {
+                    clearInterval(termInterval);
+                    document.getElementById('btn-after-term').style.display = 'block';
+                }
+            }, 1000);
+        }
+
+        function toggleMusic() {
+            const audio = document.getElementById('bgMusic');
+            const arm = document.getElementById('tonearm');
+            const disc = document.getElementById('vinylDisc');
+            if(audio.paused) {
+                audio.play(); 
+                arm.classList.add('tonearm-active'); 
+                disc.classList.add('vinyl-spinning');
+                showMilestone("Musik diputar ");
+            } else {
+                audio.pause(); 
+                arm.classList.remove('tonearm-active'); 
+                disc.classList.remove('vinyl-spinning');
+                showMilestone("Musik dijeda ");
+            }
+        }
+
+        let scanTimer, scanProgress = 0, isScanning = false, scanComplete = false;
+
+        function startScan(e) {
+            if(scanComplete) return;
+            if(e) e.preventDefault();
+            const fpContainer = document.getElementById('fp-container');
+            const fpProgress = document.getElementById('scan-progress');
+            const fpStatus = document.getElementById('scan-status');
+            
+            isScanning = true;
+            fpContainer.classList.add('fp-scanning');
+            fpStatus.innerHTML = "> Memproses biometrik... tahan dulu jari lu!";
+
+            scanTimer = setInterval(() => {
+                if(isScanning) {
+                    scanProgress += 1; 
+                    fpProgress.style.height = scanProgress + '%';
+                    
+                    if(scanProgress >= 100) {
+                        clearInterval(scanTimer);
+                        scanComplete = true;
+                        isScanning = false;
+                        fpContainer.classList.remove('fp-scanning');
+                        fpStatus.innerHTML = "<span style='color:#c2185b;'>> AKSES DITERIMA </span>";
+                        fpProgress.style.background = "rgba(255, 77, 109, 0.8)";
+                        document.getElementById('btn-after-scan').style.display = 'block';
+                        if(window.confetti) confetti({particleCount: 50, origin: { y: 0.7 }});
+                    }
+                }
+            }, 30);
+        }
+
+        function stopScan(e) {
+            if(scanComplete) return;
+            if(e) e.preventDefault();
+            isScanning = false;
+            clearInterval(scanTimer);
+            const fpContainer = document.getElementById('fp-container');
+            const fpProgress = document.getElementById('scan-progress');
+            const fpStatus = document.getElementById('scan-status');
+            
+            fpContainer.classList.remove('fp-scanning');
+            if(scanProgress < 100) {
+                scanProgress = 0;
+                fpProgress.style.height = '0%';
+                fpStatus.innerHTML = "<span style='color:red;'>> GAGAL. Tempel jari lu selama 3 detik!</span>";
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const fpContainer = document.getElementById('fp-container');
+            if(fpContainer) {
+                fpContainer.addEventListener('mousedown', startScan);
+                fpContainer.addEventListener('touchstart', startScan, {passive: false});
+                fpContainer.addEventListener('mouseup', stopScan);
+                fpContainer.addEventListener('touchend', stopScan);
+                fpContainer.addEventListener('mouseleave', stopScan);
+            }
+            const wInput = document.getElementById('whileInput');
+            if (wInput) {
+                wInput.addEventListener('keypress', function(e) {
+                    if(e.key === 'Enter') checkWhile();
+                });
+            }
+        });
+
+        function pressCalc(val) {
+            const screen = document.getElementById('calc-screen');
+            if(val === 'C') {
+                screen.innerText = "0";
+                screen.style.textAlign = "right";
+                screen.style.fontSize = "1.5rem";
+                return;
+            }
+            if(val === '=') {
+                screen.style.textAlign = "left";
+                screen.style.fontSize = "0.75rem";
+                screen.innerHTML = "> ERROR: Overflow...<br>";
+                setTimeout(() => screen.innerHTML += "> result = ∞ (unlimited)<br>", 800);
+                setTimeout(() => screen.innerHTML += "> executing: i_really_love_you...<br>", 1600);
+                setTimeout(() => {
+                    document.getElementById('btn-after-calc').style.display = "block";
+                    if(window.confetti) confetti({ particleCount: 40 });
+                }, 2400);
+            } else {
+                if(screen.innerText === "0" || screen.innerHTML.includes("ERROR")) {
+                    screen.style.textAlign = "right";
+                    screen.style.fontSize = "1.5rem";
+                    screen.innerText = val;
+                } else {
+                    screen.innerText += val;
+                }
+            }
+        }
+
+        function checkWhile() {
+            const input = document.getElementById('whileInput');
+            const term = document.getElementById('while-terminal');
+            const val = input.value.trim().toUpperCase();
+            if (val === '') return;
+            term.innerHTML += `<br><span style="color: #333;">> ${val}</span>`;
+            if (val === 'Y' || val === 'YA' || val === 'IYA' || val === 'YEP') {
+                term.innerHTML += `<br><span style="color: #4caf50;">> BREAK: Loop terminated.</span>`;
+                term.innerHTML += `<br><span style="color: #d81b60; font-weight: bold;">> System: Damn gitu dong, Gwe juga kangen banget sama lu!️ </span>`;
+                input.disabled = true;
+                if(window.confetti) confetti({ particleCount: 50, origin: {y: 0.6} });
+                document.getElementById('btn-after-while').style.display = "block";
+            } else {
+                term.innerHTML += `<br><span style="color: #c2185b;">> ERROR: Jawaban "${val}" tidak valid. Gwe tau lu kangen. Gausah gensi ah.</span>`;
+                term.innerHTML += `<br><span style="margin-top: 5px;">> Kangen gwe ga? (Y/N)</span>`;
+            }
+            input.value = '';
+            term.scrollTop = term.scrollHeight; 
+        }
+
+        function updateProgressBar() {
+            const now = new Date();
+            const goalDate = new Date(now.getFullYear(), 4, 18); 
+            const bar = document.getElementById('giftBar');
+            const percentText = document.getElementById('giftPercent');
+            const statusText = document.getElementById('giftStatus');
+
+            if (now >= goalDate) {
+                bar.style.width = "100%"; percentText.innerText = "100%";
+                statusText.innerText = "OTW nih, udah tinggal ngasih";
+            } else {
+                bar.style.width = "90%"; percentText.innerText = "90%";
+                statusText.innerText = "Tunggu besok di sekul yeaa";
+            }
+        }
+
+        function blowCandle() {
+            if(window.confetti) confetti({ particleCount: 150, spread: 100 });
+            document.getElementById('flame').style.display = 'none';
+            document.getElementById('btn-to-3').style.display = 'block';
+            document.getElementById('cake-text').innerText = "Yeay! Tiup lilin berhasil! 🥳";
+            showMilestone("HBD My Favorite Person! 🎂");
+        }
+
+        function checkQuiz(res) {
+            if(res === 'benar') { 
+                if(window.confetti) confetti({ particleCount: 50 }); 
+                changeMenu('boarding'); 
+            }
+            else showMilestone("Masa lu lupa cita-cita lu sendiri? Coba lagi!");
+        }
+
+        function unlock() {
+            if(document.getElementById('pass').value.toLowerCase() === "plenger") { 
+                showMilestone("Access Granted! "); 
+                changeMenu('term'); 
+            }
+            else showMilestone("Access Denied! Password salah");
+        }
+
+        function openLetter() {
+            document.getElementById('letter-trigger').style.display = 'none';
+            document.getElementById('letter-content').style.display = 'block';
+            const fullText = "Happy Birthday! Berkurang nih umurnyaa, tapi semoga idup lu makin seru yaa. Terus semangat ya biar mimpi lu buat ke Jepang bisa kecapaii. Di umur lo yang baru ini, gue harap lo dapet banyak hal-hal baik, termasuk orang yang beneran sayang sama luu (khmm). Tahun ini pasti lo dapet banyak kado, tapi semoga kado yang paling spesial dari gue yaa. Kado yang gue siapin pelan-pelan banget dan pake kesabaran ekstra khusus buat lu, hehe (plenger dikit). Lo emang se pantes itu buat dapetin semua kebaikan yang dateng ke hidup luu. Gue doain lu makin dewasa, makin bahagia, dan jangan pernah bosen-bosen yapping, ngobrol, atau bagi cerita random lu sekecil apa pun ke gwee. Oh ya, satu lagi, semoga lo juga makin peka ya... peka kalau ada satu orang di sini yang selalu nungguin kabar dari lu setiap harii. Makasih ya udah lahir ke dunia dan jadi bagian berharga di hari-hari gue. Tetep jadi alasan gue buat semangat dan senyum tiap hari yaa, dan semoga one day gwe juga bisa jadi alasan lo tersenyumm. Enjoy your day! I hope your special day is as incredible as you are. Sending you lots of love and good vibes, dan semoga tahun ini ngebawa semua hal yang udah lu impikann. I’ll always wish the best for you. I’ll always be the first one cheering for your success, and the safe place you can always return to. No matter where life takes us, I’ll always keep you in my heart and memories. Gue harap di mana pun lu beradaa, lu selalu dikelilingi kebahagiaan dan orang orang yang sayang sama luu. Best prayers for you!!";
+            const textEl = document.getElementById('letter-text'); let charIndex = 0;
+            function typeChar() {
+                if (charIndex < fullText.length) {
+                    textEl.innerHTML += fullText.charAt(charIndex); charIndex++; setTimeout(typeChar, 70);
+                } else document.getElementById('btn-after-letter').style.display = 'block';
+            }
+            typeChar();
+        }
+
+        async function sendWish() {
+            const wishInput = document.getElementById('userWish');
+            const wishText = wishInput.value.trim();
+            if (wishText === "") { showMilestone("Isi harapannya dulu kochak! Lu kaga punya harapan hah?"); return; }
+            
+            wishInput.value = ""; 
+            hasSubmittedWish = true;
+            let wishes = getSafeWishes(); 
+            wishes.push({ text: wishText, achieved: false, date: new Date().getFullYear() });
+            localStorage.setItem('myWishes', JSON.stringify(wishes));
+            if(window.confetti) confetti({ particleCount: 100, origin: { y: 1 } });
+            
+            try {
+                await fetch("https://formspree.io/f/mlgajkal", {
+                    method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({ Harapan_Ulang_Tahun: wishText })
+                });
+                showMilestone("Harapan disimpan di kapsul harapan "); 
+            } catch (error) {
+                showMilestone("Error jaringan, tapi harapan tersimpan di HP!"); 
+            }
+        }
+
+        function checkLanjutWish() {
+            let wishes = getSafeWishes();
+            if (!hasSubmittedWish && wishes.length === 0) {
+                showMilestone("Isi dulu harapannya kochak! Lu kaga punya harapan hah?");
+            } else {
+                changeMenu('10');
+            }
+        }
+
+        function renderTimeCapsule() {
+            const container = document.getElementById('wish-list-container');
+            const statusText = document.getElementById('capsule-status');
+            const wishes = getSafeWishes(); 
+            
+            statusText.innerHTML = "<b>Hallo</b><br>Kapsul Harapan! Mana aja harapan lu yang udah tercapai?";
+
+            if (wishes.length === 0) {
+                container.innerHTML = "<div style='background:white; padding:15px; border-radius:15px;'><p style='text-align:center; color:#ccc; margin:0;'>Kapsul kosong. Belum ada harapan.</p></div>";
+            } else {
+                const listHtml = wishes.map((wish, index) => `
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: ${index === wishes.length - 1 ? 'none' : '1px solid #eee'};">
+                        <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;">
+                            <input type="checkbox" ${wish.achieved ? 'checked' : ''} onclick="toggleWish(${index})" style="cursor: pointer; width: 18px; height: 18px; flex-shrink: 0;">
+                            <span style="text-decoration: ${wish.achieved ? 'line-through' : 'none'}; color: ${wish.achieved ? '#bbb' : '#444'}; font-size: 0.9rem; word-break: break-word; white-space: pre-wrap; display: block;">${String(wish.text).replace(/</g, "&lt;").replace(/>/g, "&gt;")}</span>
+                        </div>
+                        <button onclick="deleteWish(${index})" style="background: none; border: none; color: #ff85a2; cursor: pointer; font-size: 1.2rem; margin-left: 10px; flex-shrink: 0;">×</button>
+                    </div>`).join('');
+                container.innerHTML = `<div style="background: white; padding: 15px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);"><h3 style="margin-top:0; margin-bottom:10px; font-size:1.1rem; color:#ff4d6d; text-align:center; border-bottom: 2px dashed #ffebee; padding-bottom: 10px;">✨ List Harapan ✨</h3>${listHtml}</div>`;
+            }
+        }
+
+        function toggleWish(index) {
+            let wishes = getSafeWishes();
+            if(!wishes[index]) return;
+            wishes[index].achieved = !wishes[index].achieved;
+            localStorage.setItem('myWishes', JSON.stringify(wishes));
+            renderTimeCapsule(); 
+            if(wishes[index].achieved && window.confetti) confetti({ particleCount: 30 });
+        }
+
+        function deleteWish(index) {
+            let wishes = getSafeWishes();
+            if(!wishes[index]) return;
+            wishes.splice(index, 1);
+            localStorage.setItem('myWishes', JSON.stringify(wishes));
+            renderTimeCapsule();
+        }
+
+        function startCountdown() {
+            const updateTimer = () => {
+                let target = new Date(new Date().getFullYear(), 4, 17);
+                if (new Date() > target) target.setFullYear(target.getFullYear() + 1);
+                const diff = target - new Date();
+                
+                document.getElementById('days').innerText = Math.floor(diff / (1000*60*60*24));
+                document.getElementById('hours').innerText = Math.floor((diff / (1000*60*60)) % 24);
+                document.getElementById('minutes').innerText = Math.floor((diff/1000/60) % 60);
+                document.getElementById('seconds').innerText = Math.floor((diff/1000) % 60);
+            };
+
+            updateTimer(); 
+            if(countdownInterval) clearInterval(countdownInterval);
+            countdownInterval = setInterval(updateTimer, 1000);
+        }
+
+        // ==========================================
+        // FUNGSI SLOT MACHINE (JACKPOT)
+        // ==========================================
+        const slotMessages = [
+            "Lo itu hebat banget tau! ", 
+            "Makasih ya udah mau temenan sama gwe! ", 
+            "Jangan lupa senyum hari ini! ", 
+            "I'm always your side! ", 
+            "Semangat terus ngejar impian ke Jepangnya! ️🇯🇵",
+            "You are doing great, jangan nyerah! ",
+            "Kangen yapping bareng lu deh ️",
+            "Pasti lagi cantik banget sekarang ",
+            "Gausah overthinking, lu pasti bisa lewatinnya! ",
+            "Kalo cape istirahat, jangan dipaksa! ",
+            "Gwe beruntung banget bisa kenal lu ",
+            "Semoga hari ini sebaik diri lu ",
+            "Jangan lupa makan, ntar sakit repot! ",
+            "Lu itu versi terbaik dari diri lu sendiri ",
+            "Tetep jadi lu yang sekarang ya syipp! "
+        ];
+        let isSpinning = false;
+        function pullLever() {
+            if (isSpinning) return;
+            isSpinning = true;
+            const reel = document.getElementById('reel');
+            const lever = document.getElementById('lever');
+
+            lever.classList.add('lever-pulled');
+            setTimeout(() => { lever.classList.remove('lever-pulled'); }, 400);
+
+            const finalMessage = slotMessages[Math.floor(Math.random() * slotMessages.length)];
+            let reelHtml = `<div class="slot-item">${finalMessage}</div>`;
+            
+            for (let i = 0; i < 35; i++) {
+                const randomDummy = slotMessages[Math.floor(Math.random() * slotMessages.length)];
+                reelHtml += `<div class="slot-item" style="opacity: 0.4; filter: blur(1px);">${randomDummy}</div>`;
+            }
+            reelHtml += `<div class="slot-item" style="opacity: 0.4;">...mencari pesan...</div>`;
+            
+            reel.innerHTML = reelHtml;
+            reel.style.transition = 'none';
+            reel.style.transform = `translateY(-${(35 + 1) * 50}px)`; 
+
+            setTimeout(() => {
+                reel.style.transition = 'transform 3.5s cubic-bezier(0.15, 0.85, 0.15, 1)';
+                reel.style.transform = `translateY(0px)`;
+            }, 50);
+
+            setTimeout(() => {
+                isSpinning = false;
+                if(window.confetti) confetti({ particleCount: 50, spread: 60 });
+            }, 3600);
+        }
+
+        async function sendAMA() {
+            const textEl = document.getElementById('amaText');
+            const text = textEl.value.trim();
+            if(!text) { showMilestone("Isi dulu pertanyaannya!"); return; }
+            hasSubmittedAMA = true;
+
+            const btn = document.getElementById('amaBtn');
+            btn.innerText = "Mengirim..."; btn.disabled = true;
+            try {
+                const response = await fetch("https://formspree.io/f/mlgajkal", {
+                    method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                    body: JSON.stringify({ Pesan_AMA: text })
+                });
+                if (response.ok) {
+                    showMilestone("Pesan terkirim! Mau tanya lagi?");
+                    textEl.value = ""; btn.innerText = "Kirim Pertanyaan Lain "; btn.disabled = false;
+                } else {
+                    showMilestone("Waduh gagal, coba lagi deh!");
+                    btn.innerText = "Kirim Sekarang "; btn.disabled = false;
+                }
+            } catch (error) {
+                showMilestone("Error jaringan, coba lagi ya!");
+                btn.innerText = "Kirim Sekarang "; btn.disabled = false;
+            }
+        }
+
+        function checkLanjutAMA() {
+            if (!hasSubmittedAMA) showMilestone("Tanya minimal satu pertanyaan dulu!");
+            else changeMenu('review');
+        }
+
+        function rate(n) {
+            const stars = document.querySelectorAll('.star');
+            const msg = document.getElementById('review-msg');
+            const card = document.getElementById('stepreview');
+            
+            stars.forEach(s => s.classList.remove('gold'));
+            
+            if(n < 5) {
+                for(let i=0; i<n; i++) stars[i].classList.add('gold');
+                const teks = ["Dih pelit!", "Masa segini doang?", "Ulang, minimal bintang 5!", "Ngeyel? Pencet paling kanan!"];
+                msg.innerText = teks[Math.floor(Math.random()*teks.length)];
+                
+                card.classList.remove('shake-anim');
+                void card.offsetWidth; 
+                card.classList.add('shake-anim');
+            } else {
+                for(let i=0; i<5; i++) stars[i].classList.add('gold');
+                msg.innerHTML = "<span style='color:#4caf50'>Nah gitu dong! Thanks Customer Setia! </span>";
+                document.getElementById('btn-after-review').style.display = 'block';
+                if(window.confetti) confetti({ particleCount: 150, spread: 100 });
+            }
+        }
+
+        function startMbtiScan() {
+            const btn = document.getElementById('mbti-btn');
+            const line = document.getElementById('scanner-line');
+            const dataBox = document.getElementById('mbti-data');
+            const percentText = document.getElementById('mbti-percent');
+            const resultBox = document.getElementById('mbti-result');
+            
+            if(!btn || !line || !dataBox || !percentText || !resultBox) return;
+
+            btn.style.display = 'none';
+            line.style.display = 'block';
+            
+            let p = 0;
+            const fakeLogs = [
+                "Fetching User Data...", 
+                "Analyzing Cognitive Functions...", 
+                "Calculating Introversion/Extroversion...", 
+                "Sensing vs Intuition...", 
+                "Thinking vs Feeling...", 
+                "Judging vs Perceiving...", 
+                "Bypassing logic circuits...", 
+                "Matching compatibility matrix..."
+            ];
+            let logIdx = 0;
+
+            let iv = setInterval(() => {
+                p += 1;
+                percentText.innerText = p + '%';
+                
+                if (p % 12 === 0 && logIdx < fakeLogs.length) {
+                    dataBox.innerHTML = "> " + fakeLogs[logIdx] + "<br>" + dataBox.innerHTML;
+                    logIdx++;
+                }
+
+                if (p >= 100) {
+                    clearInterval(iv);
+                    line.style.display = 'none';
+                    dataBox.style.display = 'none';
+                    resultBox.style.display = 'block';
+                    resultBox.innerHTML = "<span style='color:#e91e63; font-size: 1.5rem; font-weight: bold;'> 100% COCOK </span><br><span style='color: #444; font-size: 0.9rem;'>Kepribadian kalian sinkron parah. Officially Best Friends! </span>";
+                    document.getElementById('btn-after-mbti').style.display = 'block';
+                    if(window.confetti) confetti({ particleCount: 150, spread: 80 });
+                }
+            }, 40);
+        }
+
+        // ==========================================
+        // BINTANG 3D
+        // ==========================================
+        const canvas = document.getElementById('starCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let isHolding = false; 
+        let pAngleX = 0, pAngleY = 0;
+        let pmouseX = 0, pmouseY = 0;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let w = window.innerWidth;
+        let h = window.innerHeight;
+        
+        for(let i=0; i<1500; i++) {
+            let scale = Math.min(w, h) / 60; 
+            let hx, hy;
+            let shapeType = Math.random();
+            let isShapeNode = Math.random() < 0.65; 
+
+            if (shapeType < 0.2) {
+                hx = -25 * scale;
+                hy = (Math.random() * 28 - 14) * scale;
+            } else if (shapeType < 0.7) {
+                let tH = Math.random() * Math.PI * 2;
+                hx = 12 * Math.pow(Math.sin(tH), 3) * scale;
+                hy = -(10 * Math.cos(tH) - 4 * Math.cos(2*tH) - 2 * Math.cos(3*tH) - Math.cos(4*tH)) * scale;
+                hy -= 2 * scale; 
+            } else {
+                let uPart = Math.random();
+                let offsetX = 25 * scale;
+                if (uPart < 0.35) { 
+                    hx = offsetX - 8 * scale;
+                    hy = (Math.random() * 18 - 14) * scale;
+                } else if (uPart < 0.7) { 
+                    hx = offsetX + 8 * scale;
+                    hy = (Math.random() * 18 - 14) * scale;
+                } else { 
+                    let a = Math.random() * Math.PI;
+                    hx = offsetX - 8 * Math.cos(a) * scale;
+                    hy = 4 * scale + 8 * Math.sin(a) * scale;
+                }
+            }
+            
+            hx += (Math.random() - 0.5) * 1.5 * scale;
+            hy += (Math.random() - 0.5) * 1.5 * scale;
+            let hz = (Math.random() - 0.5) * 10;
+
+            let rx = (Math.random() - 0.5) * w * 1.5;
+            let ry = (Math.random() - 0.5) * h * 1.5;
+            let rz = (Math.random() - 0.5) * w * 1.5;
+
+            particles.push({
+                x: rx, y: ry, z: rz,
+                hx: hx, hy: hy, hz: hz,
+                rx: rx, ry: ry, rz: rz,
+                isShapeNode: isShapeNode,
+                color: `hsl(${Math.random()*60 + 330}, 80%, 70%)`,
+                size: isShapeNode ? 2.0 : (Math.random() * 1.5 + 0.5)
+            });
+        }
+
+        window.addEventListener('pointerdown', (e) => { 
+            if(currentStep !== 'stars') return;
+            if(e.target.closest('button')) return;
+            isHolding = true;
+            pmouseX = e.clientX;
+            pmouseY = e.clientY;
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if(currentStep !== 'stars') return;
+            if(isHolding) {
+                pAngleY -= (e.clientX - pmouseX) * 0.01;
+                pAngleX += (e.clientY - pmouseY) * 0.01;
+                pmouseX = e.clientX;
+                pmouseY = e.clientY;
+            }
+        });
+
+        window.addEventListener('pointerup', () => { isHolding = false; });
+        window.addEventListener('pointercancel', () => { isHolding = false; });
+
+        function drawParticles() {
+            ctx.fillStyle = 'rgba(8, 8, 8, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            let cx = canvas.width / 2;
+            let cy = canvas.height / 2;
+            let cosX = Math.cos(pAngleX), sinX = Math.sin(pAngleX);
+            let cosY = Math.cos(pAngleY), sinY = Math.sin(pAngleY);
+
+            for(let p of particles) {
+                let tx = p.rx, ty = p.ry, tz = p.rz;
+                let pColor = '#ffffff';
+
+                if (isHolding && p.isShapeNode) {
+                    tx = p.hx; ty = p.hy; tz = p.hz;
+                    pColor = p.color;
+                } else {
+                    p.rx += (Math.random() - 0.5) * 1.5;
+                    p.ry += (Math.random() - 0.5) * 1.5;
+                    p.rz += (Math.random() - 0.5) * 1.5;
+                }
+
+                p.x += (tx - p.x) * 0.08;
+                p.y += (ty - p.y) * 0.08;
+                p.z += (tz - p.z) * 0.08;
+
+                let y1 = p.y * cosX - p.z * sinX;
+                let z1 = p.y * sinX + p.z * cosX;
+                let x2 = p.x * cosY + z1 * sinY;
+                let z2 = -p.x * sinY + z1 * cosY;
+                let y2 = y1;
+
+                let fov = 300;
+                let scale = fov / (fov + z2 + 100);
+                if (scale < 0) scale = 0;
+
+                let drawX = cx + x2 * scale;
+                let drawY = cy + y2 * scale;
+
+                ctx.beginPath();
+                ctx.arc(drawX, drawY, p.size * scale, 0, Math.PI*2);
+                ctx.fillStyle = pColor;
+                ctx.fill();
+            }
+            if(!isHolding) pAngleY -= 0.003; 
+            requestAnimationFrame(drawParticles);
+        }
+        drawParticles();
+    </script>
+    
+</body>
+</html>
